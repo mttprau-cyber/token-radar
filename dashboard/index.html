@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="kicker">Token Radar · radar-2</p>
+    <h1>Which pre-token protocol is worth farming?</h1>
+    <p class="lede">Every protocol below records no token. The board ranks them by an implied
+    value built only from the snapshot's own figures — TVL, seven-day growth,
+    how long it has run without a token, and how many chains it reaches.
+    Protocols whose token already trades sit apart, in the live list.</p>
+    <dl class="stats" id="stats"></dl>
+    <p class="model-note" id="model-note"></p>
+  </div>
+</header>
+<main id="board" tabindex="-1">
+  <section class="controls" aria-label="Board controls">
+    <label class="field">Search
+      <input id="q" type="search" placeholder="Protocol name or slug" autocomplete="off">
+    </label>
+    <label class="field">Category
+      <select id="category"><option value="all">All categories</option></select>
+    </label>
+    <label class="field">Chain
+      <select id="chain"><option value="all">All chains</option></select>
+    </label>
+    <label class="field">Sort by
+      <select id="sort">
+        <option value="implied">Implied value</option>
+        <option value="tvl">TVL</option>
+        <option value="growth">7-day change</option>
+        <option value="age">Age without a token</option>
+        <option value="name">Name</option>
+      </select>
+    </label>
+    <div class="tabs" role="tablist" aria-label="Board or live list">
+      <button id="tab-pre" role="tab" aria-selected="true">Pre-token board</button>
+      <button id="tab-live" role="tab" aria-selected="false">Live tokens</button>
+    </div>
+  </section>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="table-wrap">
+    <table id="table">
+      <thead>
+        <tr>
+          <th data-sort="rank" scope="col">#</th>
+          <th data-sort="name" scope="col">Protocol</th>
+          <th data-sort="category" scope="col">Category</th>
+          <th data-sort="chains" scope="col">Chains</th>
+          <th data-sort="tvl" scope="col">TVL</th>
+          <th data-sort="growth" scope="col">7d</th>
+          <th data-sort="age" scope="col">Age</th>
+          <th data-sort="implied" scope="col">Implied value</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <section class="detail" id="detail" aria-live="polite">
+    <p class="detail-empty">Select a protocol on the board to see its detail and farm plan.</p>
+  </section>
+  <footer class="foot">
+    <p id="source-note"></p>
+    <p>Implied value is this radar's own claim from the snapshot's figures. It is
+    not a prediction that a token will be issued, or when. Do your own research
+    before farming any protocol.</p>
+  </footer>
+</main>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
