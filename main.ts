@@ -1,19 +1,22 @@
-// Token Radar: build the ranked board from the sealed snapshot.
+// Token Radar radar-3: build the fitted board from the sealed snapshot.
 //
 // Run it from the repository root with Node 22, standard library only:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../token-radar-01-kit/input/snapshot.json
 //
-// It reads /input/snapshot.json (or --input <file|directory>), scores every
-// pre-token protocol with the radar-2 model in lib/model.ts, writes the
-// ranked board to /output/board.json, writes the dashboard's dataset to
-// /output/data.js, copies dashboard/ and screenshots/ into /output, and
+// It reads /input/snapshot.json (or --input <file|directory>), fits the
+// radar-3 value model on the protocols whose token trades, tests it twice
+// out of sample, ranks every rankable pre-token protocol by fitted implied
+// value, writes the board to /output/board.json, the dashboard's dataset to
+// /output/data.js, copies dashboard/ and screenshots/ into /output (the
+// fit's numbers injected into the dashboard copy's methodology block), and
 // writes /output/dossier.json with the vendored make.fun library. The two
-// runs the grader makes must write identical bytes.
+// runs the grader makes must write identical bytes: nothing here reads the
+// clock, the network or an unseeded random source.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { boardIssue, buildRadar, dataScript, parseSnapshot } from './lib/model.ts';
+import { boardIssue, buildRadar, dataScript, fitSummaryHtml, parseSnapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -22,6 +25,9 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const TEXT_MAX_BYTES = 65_536;
 const SCREENSHOT_CAPS = { max: 4, max_bytes: 524_288 };
 const IMAGE_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
+
+/** The marker in dashboard/index.html the fit's numbers replace in the output copy. */
+const FIT_MARKER = '<!-- FIT-SUMMARY -->';
 
 /** A `--name value` or `--name=value` argument, or the fallback when absent. */
 function arg(name: string, fallback: string): string {
@@ -40,7 +46,7 @@ if (!existsSync(inputFile)) {
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
 const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
-const { board, radar } = buildRadar(snapshot);
+const { board, radar, fit } = buildRadar(snapshot);
 const issue = boardIssue(board, snapshot);
 if (issue !== null) {
   process.stderr.write(`token radar: the model wrote a board the gate refuses: ${issue}\n`);
@@ -67,6 +73,17 @@ function copyFiles(from: string, to: string): string[] {
 }
 
 copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
+
+// The fit's numbers go into the dashboard copy the judge reads, so the
+// methodology block carries the live figures, not a hand-copied note.
+const outIndex = join(out, 'dashboard', 'index.html');
+const indexText = readFileSync(outIndex, 'utf8');
+if (!indexText.includes(FIT_MARKER)) {
+  process.stderr.write('token radar: dashboard/index.html holds no <!-- FIT-SUMMARY --> marker for the fit numbers\n');
+  process.exit(1);
+}
+writeFileSync(outIndex, indexText.replace(FIT_MARKER, fitSummaryHtml(fit)));
+
 const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
 if (shots.length < 3) {
   process.stderr.write(`token radar: screenshots/ holds ${shots.length} image${shots.length === 1 ? '' : 's'}: hand in 3, the board, a detail view and a filtered view\n`);
@@ -83,6 +100,8 @@ for (const name of shots) {
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: { max_files: 400, max_bytes: 4_194_304 } }));
 
 process.stdout.write(
-  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside)\n` +
-    `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
+  `token radar radar-3: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows ranked (${radar.counts.seasoned} seasoned, ${radar.counts.rising} rising, ${radar.counts.live} live set aside, ${radar.counts.setAside} set aside)\n` +
+    `token radar radar-3: fit on ${fit.n} traded protocols, beta ${fit.beta.map((b) => b.toFixed(3)).join(', ')}, in-sample R2 ${fit.r2}, median error x${fit.factor}\n` +
+    `token radar radar-3: held-out random x${fit.random.factor} (R2 ${fit.random.r2}), held-out by time x${fit.time.factor} (R2 ${fit.time.r2}), noise coef ${fit.noise.coef}\n` +
+    `token radar radar-3: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );

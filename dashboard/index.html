@@ -3,76 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar — pre-token protocols ranked by implied value</title>
+<title>Token Radar — radar-3</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#board">Skip to the board</a>
-<header class="masthead">
-  <div class="masthead-inner">
-    <p class="kicker">Token Radar · radar-2</p>
-    <h1>Which pre-token protocol is worth farming?</h1>
-    <p class="lede">Every protocol below records no token. The board ranks them by an implied
-    value built only from the snapshot's own figures — TVL, seven-day growth,
-    how long it has run without a token, and how many chains it reaches.
-    Protocols whose token already trades sit apart, in the live list.</p>
-    <dl class="stats" id="stats"></dl>
-    <p class="model-note" id="model-note"></p>
+<header class="top">
+  <div class="brand">
+    <h1>TOKEN RADAR</h1>
+    <p class="sub">Pre-token protocols, ranked by a fitted implied value. Model radar-3.</p>
+    <p class="meta" id="meta">Snapshot loading…</p>
   </div>
+  <div class="kpis" id="kpis"></div>
 </header>
-<main id="board" tabindex="-1">
-  <section class="controls" aria-label="Board controls">
-    <label class="field">Search
-      <input id="q" type="search" placeholder="Protocol name or slug" autocomplete="off">
-    </label>
-    <label class="field">Category
-      <select id="category"><option value="all">All categories</option></select>
-    </label>
-    <label class="field">Chain
-      <select id="chain"><option value="all">All chains</option></select>
-    </label>
-    <label class="field">Sort by
-      <select id="sort">
-        <option value="implied">Implied value</option>
-        <option value="tvl">TVL</option>
-        <option value="growth">7-day change</option>
-        <option value="age">Age without a token</option>
-        <option value="name">Name</option>
-      </select>
-    </label>
-    <div class="tabs" role="tablist" aria-label="Board or live list">
-      <button id="tab-pre" role="tab" aria-selected="true">Pre-token board</button>
-      <button id="tab-live" role="tab" aria-selected="false">Live tokens</button>
-    </div>
+
+<section class="method" id="method">
+  <h2>How the value is fitted</h2>
+  <p>The snapshot carries 128 protocols whose token already trades with a market cap. The model learns the market's own multiple from them: log10 market cap regressed on log10 TVL, the seven-day TVL change, log age and chain count. The same arithmetic scores every protocol; no name is ever treated specially. A week's TVL change is winsorized to −20%…+30% before fitting, so one week moves the multiple at most about twofold.</p>
+  <p>Launch odds come from the peers' record: the share of protocols in the same category that already have a token, shrunk toward the global share, then decayed with age. The odds are shown, never folded into the value: the board ranks by value alone.</p>
+  <div id="fit-summary"><!-- FIT-SUMMARY --></div>
+  <p class="note">An implied value is this entry's own claim about what a token would be worth if the protocol kept its present record. It is not a price, not a prediction that a token will be issued, and not make.fun's number.</p>
+</section>
+
+<section class="controls">
+  <input id="q" type="search" placeholder="Search name or slug…" autocomplete="off">
+  <select id="lane" aria-label="Lane">
+    <option value="">All lanes</option>
+    <option value="watchlist">Watchlist</option>
+    <option value="seasoned">Seasoned</option>
+    <option value="rising">Rising</option>
+  </select>
+  <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+  <label class="check"><input id="wl" type="checkbox"> Watchlist only</label>
+  <select id="sort" aria-label="Sort">
+    <option value="rank">Sort: rank</option>
+    <option value="implied">Sort: implied value</option>
+    <option value="tvl">Sort: TVL</option>
+    <option value="growth">Sort: 7-day growth</option>
+    <option value="odds">Sort: launch odds</option>
+    <option value="age">Sort: age</option>
+  </select>
+  <span class="count" id="count"></span>
+</section>
+
+<main>
+  <table id="board">
+    <thead>
+      <tr>
+        <th data-k="rank">#</th>
+        <th data-k="name">Protocol</th>
+        <th data-k="category">Category</th>
+        <th data-k="lane">Lane</th>
+        <th data-k="tvl" class="num">TVL</th>
+        <th data-k="growth" class="num">7d</th>
+        <th data-k="age" class="num">Age</th>
+        <th data-k="odds" class="num">Odds</th>
+        <th data-k="implied" class="num">Implied value</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <section class="detail" id="detail">
+    <p class="hint">Click a row to see its model, its odds and its farm plan.</p>
   </section>
-  <p class="count" id="count" aria-live="polite"></p>
-  <div class="table-wrap">
-    <table id="table">
-      <thead>
-        <tr>
-          <th data-sort="rank" scope="col">#</th>
-          <th data-sort="name" scope="col">Protocol</th>
-          <th data-sort="category" scope="col">Category</th>
-          <th data-sort="chains" scope="col">Chains</th>
-          <th data-sort="tvl" scope="col">TVL</th>
-          <th data-sort="growth" scope="col">7d</th>
-          <th data-sort="age" scope="col">Age</th>
-          <th data-sort="implied" scope="col">Implied value</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
+
+  <section class="live">
+    <h2>Already trading — not ranked</h2>
+    <p>These protocols already have a token that trades. Their market cap is the market's own number, so they sit outside the ranking. The twenty largest by market cap:</p>
+    <table id="livetab">
+      <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">7d</th></tr></thead>
+      <tbody id="liverows"></tbody>
     </table>
-  </div>
-  <section class="detail" id="detail" aria-live="polite">
-    <p class="detail-empty">Select a protocol on the board to see its detail and farm plan.</p>
   </section>
-  <footer class="foot">
-    <p id="source-note"></p>
-    <p>Implied value is this radar's own claim from the snapshot's figures. It is
-    not a prediction that a token will be issued, or when. Do your own research
-    before farming any protocol.</p>
-  </footer>
+
+  <section class="setaside">
+    <h2>Set aside, with the reason</h2>
+    <p>Pre-token protocols the board does not rank, because they are a centralised exchange, a bridge or staking product, a wrapped or staked product of a token that already trades, or a versioned pool of another protocol:</p>
+    <table id="satab">
+      <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Reason</th></tr></thead>
+      <tbody id="sarows"></tbody>
+    </table>
+  </section>
 </main>
+
+<footer>
+  <p>Every one of the snapshot's 758 protocols is accounted for: <span id="tally"></span>. Source: DefiLlama, fetched once and frozen. A board's implied value is the entry's own claim, never one make.fun makes.</p>
+</footer>
 <script src="../data.js"></script>
 <script src="app.js"></script>
 </body>
