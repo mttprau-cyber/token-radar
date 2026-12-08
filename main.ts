@@ -13,7 +13,7 @@
 // runs the grader makes must write identical bytes: nothing here reads the
 // clock, the network or an unseeded random source.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { boardIssue, buildRadar, dataScript, fitSummaryHtml, parseSnapshot } from './lib/model.ts';
@@ -82,6 +82,10 @@ if (!indexText.includes(FIT_MARKER)) {
   process.stderr.write('token radar: dashboard/index.html holds no <!-- FIT-SUMMARY --> marker for the fit numbers\n');
   process.exit(1);
 }
+// The dashboard copy keeps the read-only mode of its source in /bot, and
+// the grader runs this program as a different user, so make the copy
+// writable before overwriting it or the write fails EACCES (exit 1).
+chmodSync(outIndex, 0o644);
 writeFileSync(outIndex, indexText.replace(FIT_MARKER, fitSummaryHtml(fit)));
 
 const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
